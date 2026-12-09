@@ -6,25 +6,26 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
-	"github.com/bizshuk/agentsdk/provider/usagemetric"
-	"github.com/spf13/viper"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/bizshuk/agentsdk/provider/usagemetric"
 	"github.com/bizshuk/gosdk/cmd/config"
 	gosdkconfig "github.com/bizshuk/gosdk/config"
 	"github.com/bizshuk/ocr_agent/cmd"
+	"github.com/spf13/viper"
 )
 
-// defaultSettings is what `ocr_agent config default` writes into
-// ~/.config/ocr_agent/settings.json.
+// defaultSettings is the lowest config layer (so metric_url and the sample
+// tasks apply until settings.json overrides them) and what
+// `ocr_agent config default` writes into ~/.config/ocr_agent/settings.json.
 //
 //go:embed config/example/settings.example.json
 var defaultSettings []byte
 
 func main() {
-	gosdkconfig.Default(gosdkconfig.WithAppName(cmd.APP_NAME))
+	gosdkconfig.Default(gosdkconfig.WithAppName(cmd.APP_NAME), gosdkconfig.WithDefaultValue(string(defaultSettings)))
 	config.MustRegisterDefault("settings.json", defaultSettings)
 	// 每次 agentSDK chat 呼叫的 token 與費用都送到 VictoriaMetrics (llm_tokens / llm_cost_usd).
 	usagemetric.Install("ocr_agent", viper.GetString("metric_url"))
