@@ -6,6 +6,8 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"github.com/bizshuk/agentsdk/provider/usagemetric"
+	"github.com/spf13/viper"
 	"os"
 	"os/signal"
 	"syscall"
@@ -24,6 +26,8 @@ var defaultSettings []byte
 func main() {
 	gosdkconfig.Default(gosdkconfig.WithAppName(cmd.APP_NAME))
 	config.MustRegisterDefault("settings.json", defaultSettings)
+	// 每次 agentSDK chat 呼叫的 token 與費用都送到 VictoriaMetrics (llm_tokens / llm_cost_usd).
+	usagemetric.Install("ocr_agent", viper.GetString("metric_url"))
 
 	// Ctrl-C and SIGTERM cancel the run's context, so an in-flight model
 	// request is abandoned instead of stranding a half-processed batch.

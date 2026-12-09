@@ -112,8 +112,8 @@ func (p Pipeline) ask(ctx context.Context, img imagefile.Image) (core.ModelResul
 	var last core.ModelResult
 	for attempt := 1; attempt <= MAX_ATTEMPTS; attempt++ {
 		reply, err := p.provider.Generate(ctx, core.ModelRequest{
-			MaxTokens: MAX_TOKENS,
-			Tools:     []core.ToolSpec{p.spec},
+			Options: core.ModelOptions{MaxTokens: MAX_TOKENS},
+			Tools:   []core.ToolSpec{p.spec},
 			Messages: []core.Message{{
 				Role: core.ROLE_USER,
 				Parts: []core.Part{
