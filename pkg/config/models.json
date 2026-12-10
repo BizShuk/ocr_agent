@@ -1,0 +1,64 @@
+{
+  "default_model": "ppocr-v4-zh",
+  "models": {
+    "ppocr-v4-zh": {
+      "enabled": true,
+      "name": "PP-OCRv4 簡體中文/英文 (預設)",
+      "languages": ["zh-CN", "en"],
+      "size": "~16 MB",
+      "description": "🏆 預設通用首選：PP-OCRv4 輕量端側模型，簡體中文與英文識別速度最快、耗能最低，適合常規文檔與截圖",
+      "det_file": "ch_PP-OCRv4_det_infer.onnx",
+      "rec_file": "ch_PP-OCRv4_rec_infer.onnx",
+      "cls_file": "ch_ppocr_mobile_v2.0_cls_infer.onnx",
+      "keys_file": "ppocr_keys_v1.txt",
+      "files": {
+        "ch_PP-OCRv4_det_infer.onnx": "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx",
+        "ch_PP-OCRv4_rec_infer.onnx": "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx",
+        "ch_ppocr_mobile_v2.0_cls_infer.onnx": "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv1/ch_ppocr_mobile_v2.0_cls_infer.onnx",
+        "ppocr_keys_v1.txt": "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/ppocr_keys_v1.txt"
+      }
+    },
+    "ppocr-v3-cht": {
+      "enabled": true,
+      "name": "PP-OCRv3 繁體中文 (Traditional Chinese)",
+      "languages": ["zh-TW", "zh-HK", "zh-MO", "en"],
+      "size": "~16 MB",
+      "description": "🇹🇼 繁體中文專用首選：針對台灣正體與香港繁體最佳化，搭載 12,000+ 繁體字字典與筆畫模型，避免繁簡混雜或漏字",
+      "det_file": "ch_PP-OCRv4_det_infer.onnx",
+      "rec_file": "chinese_cht_PP-OCRv3_rec_infer.onnx",
+      "cls_file": "ch_ppocr_mobile_v2.0_cls_infer.onnx",
+      "keys_file": "chinese_cht_dict.txt",
+      "files": {
+        "ch_PP-OCRv4_det_infer.onnx": "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx",
+        "chinese_cht_PP-OCRv3_rec_infer.onnx": "https://huggingface.co/cycloneboy/chinese_cht_PP-OCRv3_rec_infer/resolve/main/model.onnx",
+        "ch_ppocr_mobile_v2.0_cls_infer.onnx": "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv1/ch_ppocr_mobile_v2.0_cls_infer.onnx",
+        "chinese_cht_dict.txt": "https://huggingface.co/cycloneboy/chinese_cht_PP-OCRv3_rec_infer/resolve/main/chinese_cht_dict.txt"
+      }
+    },
+    "ppocr-v4-server-zh": {
+      "enabled": true,
+      "name": "PP-OCRv4 Server 高精簡體/英文",
+      "languages": ["zh-CN", "en"],
+      "size": "~100 MB",
+      "description": "高精度服務器模型：參數量較大，針對複雜排版、低解析度、證件發票具備更高識別率",
+      "det_file": "ch_PP-OCRv4_det_server_infer.onnx",
+      "rec_file": "ch_PP-OCRv4_rec_server_infer.onnx",
+      "cls_file": "ch_ppocr_mobile_v2.0_cls_infer.onnx",
+      "keys_file": "ppocr_keys_v1.txt",
+      "files": {
+        "ch_PP-OCRv4_det_server_infer.onnx": "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_det_server_infer.onnx",
+        "ch_PP-OCRv4_rec_server_infer.onnx": "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_rec_server_infer.onnx",
+        "ch_ppocr_mobile_v2.0_cls_infer.onnx": "https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv1/ch_ppocr_mobile_v2.0_cls_infer.onnx",
+        "ppocr_keys_v1.txt": "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/ppocr_keys_v1.txt"
+      }
+    },
+    "rapidocr-builtin": {
+      "enabled": true,
+      "name": "RapidOCR 內建預設模型",
+      "languages": ["zh-CN", "en"],
+      "size": "內建",
+      "description": "直接使用 RapidOCR Python 套件自帶的預設權重，不需自訂下載檔案",
+      "use_builtin": true
+    }
+  }
+}

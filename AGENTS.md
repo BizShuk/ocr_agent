@@ -25,6 +25,9 @@ ocr_agent/
 │   ├── target/             # targets 清單驗證、{yyyy}/{mm} 解析、Root
 │   └── filing/             # 不覆寫的目的地挑選、Move、image + sidecar 原子提交
 ├── scripts/run.sh          # run:setup: 建 ~/.config/ocr_agent/{data,logs}、tmp/config symlink、補齊 seed key
+├── pkg/                    # 本地 OCR HTTP server (:8324): server.py、Dockerfile、config/models.json、scripts/
+├── docker-compose.yml      # 容器版, 與 host 模式搶 :8324
+├── ecosystem.config.js     # OCR Model Server - Always, optional: true
 └── docs/                   # terminology、memory、specs
 ```
 

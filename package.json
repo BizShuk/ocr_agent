@@ -5,12 +5,26 @@
   "description": "Vision-model OCR agent: classify document images and file them per configured task (classify, general, medical)",
   "scripts": {
     "dev": "go run .",
+    "dev:ocr": "./pkg/scripts/serve-host.sh",
     "test": "go test ./...",
     "build": "go build -o bin/ocr_agent .",
     "install": "go install .",
-    "lint": "gofmt -l . && go vet ./...",
-    "clean": "rm -rf bin",
+    "build:docker": "docker compose build",
+    "deploy": "pm2 apply",
+    "deploy:docker": "pnpm run build:docker && docker compose up -d",
+    "lint": "pnpm run \"/^lint:[^:]+$/\"",
+    "lint:go": "gofmt -l . && go vet ./...",
+    "lint:python": "python3 -m py_compile pkg/server.py",
+    "lint:shell": "bash -n scripts/*.sh pkg/scripts/*.sh",
+    "lint:compose": "docker compose config -q",
+    "lint:ecosystem": "node --check ecosystem.config.js",
+    "clean": "rm -rf bin pkg/__pycache__ pkg/tmp",
+    "destroy": "pnpm run \"/^destroy:[^:]+$/\"",
+    "destroy:docker": "docker compose down",
+    "destroy:host": "pkill -f 'ocr_agent/pkg/server.py serve' || true",
     "run:setup": "bash scripts/run.sh",
-    "run:process": "ocr_agent process --apply"
+    "run:process": "ocr_agent process --apply",
+    "run:download": "./pkg/scripts/download.sh",
+    "run:clean-model": "./scripts/clean-model.sh"
   }
 }

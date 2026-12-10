@@ -1,0 +1,29 @@
+# ocr HTTP server 的容器版. host 模式走 pm2 (預設 optional), 兩者搶 :8324.
+#
+#   pnpm run deploy:docker
+#   pnpm run dev:ocr
+
+name: ocr_agent
+
+services:
+  ocr:
+    build: ./pkg
+    image: bizshuk/ocr:latest
+    container_name: ocr
+    restart: unless-stopped
+    ports:
+      - "8324:8324"
+    volumes:
+      - ./pkg/config/models.json:/config/models.json:ro
+      - ${HOME}/.cache/ocr/models:/models
+    environment:
+      - OCR_MODELS_FILE=/config/models.json
+      - OCR_MODELS_DIR=/models
+      - OCR_DEVICE=cpu
+      - OCR_DEFAULT_MODEL=ppocr-v4-zh
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8324/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
