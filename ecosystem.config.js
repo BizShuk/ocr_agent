@@ -4,12 +4,12 @@
 // 與容器版共用 :8324, 啟動哪一條是人的決定.
 //
 //   pm2 apply
-//   pm2 task resume "OCR Model Server - Always"
+//   pm2 task resume "Model Server OCR - Always"
 module.exports = {
     apps: [
         // RapidOCR HTTP server on :8324. Weights live in ~/.cache/ocr/models.
         {
-            name: "OCR Model Server - Always",
+            name: "Model Server OCR - Always",
             namespace: "Agent",
             script: "./pkg/scripts/serve-host.sh",
             instances: 1,

@@ -21,7 +21,7 @@ pnpm run dev:ocr
 curl -fsS -m 3 http://127.0.0.1:8324/health
 ```
 
-`dev:ocr` 跑 `pkg/scripts/serve-host.sh`, 聽 `0.0.0.0:8324`. 容器版 `pnpm run deploy:docker` 搶同一個 `8324`, 兩邊只開一個. `pnpm run deploy` 只做 `pm2 apply`, 不啟動. 常駐用 `pm2 apply --with "OCR Model Server - Always"`.
+`dev:ocr` 跑 `pkg/scripts/serve-host.sh`, 聽 `0.0.0.0:8324`. 容器版 `pnpm run deploy:docker` 搶同一個 `8324`, 兩邊只開一個. `pnpm run deploy` 只做 `pm2 apply`, 不啟動. 常駐用 `pm2 apply --with "Model Server OCR - Always"`.
 
 server 行程上的 CLI 只有 `serve`, `pull`, `list`. `pnpm run dev:ocr` 與 `pnpm run run:download` 已經包住前兩個. 沒有「送一張圖去認」的子命令. health 過了之後, 認字的 `curl` 以 `inf-model` 的 `references/ocr.md` 為準.
 
