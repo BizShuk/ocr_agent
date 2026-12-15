@@ -24,9 +24,16 @@ import (
 //go:embed config/example/settings.example.json
 var defaultSettings []byte
 
+// defaultEnv is what `ocr_agent config default` writes into
+// ~/.config/ocr_agent/.env: the PDF password variable names, values left empty.
+//
+//go:embed config/example/.env.example
+var defaultEnv []byte
+
 func main() {
 	gosdkconfig.Default(gosdkconfig.WithAppName(cmd.APP_NAME), gosdkconfig.WithDefaultValue(string(defaultSettings)))
 	config.MustRegisterDefault("settings.json", defaultSettings)
+	config.MustRegisterDefault(".env", defaultEnv)
 	// 每次 agentSDK chat 呼叫的 token 與費用都送到 VictoriaMetrics (llm_tokens / llm_cost_usd).
 	usagemetric.Install("ocr_agent", viper.GetString("metric_url"))
 

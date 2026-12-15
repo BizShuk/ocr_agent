@@ -7,13 +7,15 @@
 ```tree
 ocr_agent/
 ├── main.go                 # config.Default + 內嵌 config/example/settings.example.json -> cmd.ExecuteContext
-├── config/example/settings.example.json  # `ocr_agent config default` 的 seed: 1 個 classify + 3 個 date task 與其 description (全 minimax / MiniMax-M3)
+├── config/example/settings.example.json  # `ocr_agent config default` 的 seed: 1 個 classify + 3 個 date task 與其 description (全 minimax / MiniMax-M3) + pdf.entities
+├── config/example/.env.example          # .env seed: PDF 密碼環境變數名稱, 值留空
 ├── cmd/                    # cobra: 旗標、tasks 設定解析、輸出; 不做歸檔決策
 │   ├── root.go             # RootCmd, 掛 gosdk ConfigCmd、各 type subcommand 與 run
 │   ├── typecmd.go          # newTypeCmd: 一個 type 一個 subcommand, 以 --source 選一個 task
 │   ├── classify.go         # ClassifyCmd
 │   ├── date.go             # DateCmd
 │   ├── run.go              # RunCmd: 遍歷 tasks[], 依設定順序
+│   ├── pdf/                # `pdf` 子命令群: run (pdf.entities 批次解密)、decrypt、qpdf 操作; Entity 設定解析
 │   └── internal/           # cmd 共用的設定、執行迴圈與檔案列舉
 │       ├── task.go         # Task (直接 decode tasks[])、驗證、FindTask (type + --source)、provider 建構
 │       ├── run.go          # RunTask: 一個 task 逐圖執行 (進度 stdout, 失敗 stderr); RunEach: run 用的遍歷
@@ -23,7 +25,10 @@ ocr_agent/
 │   ├── task/               # Contract (type 規則)、Prompt 組成、mv agentSDK tool、Pipeline (每圖一次 model call)
 │   ├── date/               # date 欄位驗證 (含民國年)
 │   ├── target/             # targets 清單驗證、{yyyy}/{mm} 解析、Root
-│   └── filing/             # 不覆寫的目的地挑選、Move、image + sidecar 原子提交
+│   ├── filing/             # 不覆寫的目的地挑選、Move、image + sidecar 原子提交
+│   └── pdf/                # 單檔 qpdf 操作: IsEncrypted、DecryptInPlace 等 (保留 mtime 與權限)
+│       ├── batch/          # 資料夾: glob 篩選、逐檔解密、Summary 統計
+│       └── pdftest/        # 測試用明文 / 加密 PDF 產生器
 ├── scripts/run.sh          # run:setup: 建 ~/.config/ocr_agent/{data,logs}、tmp/config symlink、補齊 seed key
 ├── pkg/                    # 本地 OCR HTTP server (:8324): server.py、Dockerfile、config/models.json、scripts/
 ├── docker-compose.yml      # 容器版, 與 host 模式搶 :8324
@@ -31,7 +36,8 @@ ocr_agent/
 └── docs/                   # terminology、memory、specs
 ```
 
-相依方向：`cmd -> svc/task -> svc/{target,date,filing,imagefile}`，`svc/target -> svc/filing`。
+相依方向：`cmd -> svc/task -> svc/{target,date,filing,imagefile}`，`svc/target -> svc/filing`；
+`cmd/pdf -> svc/pdf/batch -> svc/pdf`，與影像歸檔路徑互不 import。
 `svc/` 只拿到已解析好的值 (provider、路徑)，對 viper 一無所知。
 
 ## 關鍵決策 (Key Decisions)
@@ -95,12 +101,23 @@ prompt 與 validator 的允許值集合必須逐欄對齊，否則某個 item �
 provider / model / 路徑 / description 只來自設定 (seed 由 `config default` 寫入)，缺值時錯誤訊息指出 `tasks[i] "name"` 與欄位。
 唯一的 code 預設是 `timeout` 的 `10m`。
 
+### PDF 解密只走 qpdf
+
+`pdf` 子命令群由原 `upasspdf` repo 併入，不呼叫模型。
+
+- 解密只透過外部 `qpdf`，密碼以 `--password-file=-` 從 stdin 傳入，不出現在 process 參數。
+- 不用 pdfcpu：元大對帳單的 `/Perms` 標記 metadata 不加密，加密字典卻缺 `/EncryptMetadata false`，pdfcpu 一律拒絕（`invalid permissions`）且無放寬選項；qpdf 只發警告（exit 3）並正確解密。
+- 覆寫流程：qpdf 寫到同資料夾 `.ocr_agent-*.pdf` 暫存檔，成功後還原權限再 rename；不用 `--replace-input`（遇警告會留下 `.~qpdf-orig`）。失敗時原檔不變。
+- 密碼只透過 `password_env` 間接取得：`viper.GetString(lower(password_env))`，來源為 `.env` 或 OS env。
+- 使用者提供密碼卻回 `ErrWrongPassword` 時，會再以空密碼重試一次（只設 owner 權限限制的檔案）。
+
 ## 測試 (Testing)
 
 - `cmd/cmd_test.go` 在 agentsdk registry 註冊一個 `stub` provider（依 model 回固定的 `mv` 參數），以 `viper.Set` 建 temp 目錄的一個 classify 與兩個 date task；
   驗證 classify / date 搬到所選 target、失敗只寫 stderr、`--source` 只跑一個 task（唯一 task 可省略、多個時必填、不符時報錯）、`run` 依設定順序、target 位於遞迴 source 內被拒、與無效 task（含同 type 重複 source）錯誤。
 - `svc/task` 以 stub model 驗證一次 request 帶 prompt（含 description、target 清單、格式）+ 影像 + enum 化的 `mv`、sidecar 內容、classify 不寫 sidecar、各種不搬移的情況。
 - `svc/*` 測試不需要模型或真實影像；HEIC 測試會呼叫 macOS `sips`。
+- `svc/pdf` 與 `svc/pdf/batch` 的加密 PDF 由 `qpdf --encrypt` 產生，因此跑測試也需要 qpdf。
 - Verification 不得讀取、辨識或搬移真實收據。
 
 ## 陷阱 (Pitfalls)

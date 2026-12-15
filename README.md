@@ -2,6 +2,7 @@
 
 > 用視覺模型 (vision model) 依設定中的 task 判讀文件影像，由模型挑選目的資料夾並搬移。
 > Reads document images per configured task and moves each into a model-chosen folder.
+> 另含 `pdf` 子命令群：就地移除銀行與保險對帳單 PDF 的開啟密碼，方便歸檔與後續 OCR。
 
 ## 1. 定位 (Purpose)
 
@@ -117,12 +118,64 @@ pm2 排程由資料 repo `~/projects/default/ecosystem.config.js` 擁有，每�
 - `source` 與 target `path` 內是不可任意刪除的真實紀錄；未經明確要求不執行 `--apply`。
 - 不把 NRIC、完整卡號等敏感資訊放進檔名。
 
-## 8. 開發 (Development)
+## 8. PDF 密碼解除 (PDF Unlock)
+
+`ocr_agent pdf` 就地移除 PDF 的開啟密碼 (open password)：解密後以`同名`寫回`同一個資料夾`，保留原本的修改時間。
+不呼叫任何模型，引擎是外部的 `qpdf`（`brew install qpdf`）。
+
+### 機構批次解密 (Entity Batch Decrypt)
+
+每家機構 (entity) 一組規則，寫在 `~/.config/ocr_agent/settings.json` 的 `pdf.entities`：
+
+| Key `pdf.entities[].*` | 說明 |
+| --- | --- |
+| `name` | 機構代號，`pdf run -e <name>` 用它挑選 |
+| `root_dir` | 機構資料夾路徑（支援 `~`），不遞迴 |
+| `filename` | 檔名 glob，預設 `*.pdf`；同一資料夾不同密碼的檔案拆成多個 entity |
+| `password_env` | 存放密碼的環境變數名稱，密碼本身`不寫`在 settings.json |
+
+密碼值放在 `~/.config/ocr_agent/.env`（或 OS env），key 就是 `password_env` 的名稱（例如 `PDF_TW_ID`）。
+
+1. `ocr_agent pdf run` 逐一處理每個 entity，列出資料夾內符合 `filename` 的 PDF；未加密的檔案略過 (skipped)。
+2. 以 `password_env` 指向的密碼解密，覆寫同名檔案。
+3. 密碼環境變數未設定的 entity 只列出待解密檔案，不視為失敗。
+4. 任何檔案解密失敗（密碼錯誤、檔案損壞）時 exit code 為 1，原檔保持不變。
+
+重複執行是冪等的：已解密的檔案下次會被略過。
+
+```bash
+ocr_agent config --file .env --update PDF_TW_ID=<身分證字號>   # 永豐、中信、玉山、郵局、元大共用
+ocr_agent pdf run --dry-run           # 先看每個 entity 待解密的檔案
+ocr_agent pdf run                     # 實際解密
+ocr_agent pdf run -e ctbc             # 只跑一個 entity
+```
+
+### 手動解密與其他 PDF 操作 (Manual Decrypt & qpdf)
+
+`decrypt` 不讀 entity 設定，直接指定資料夾與密碼。原地修改類（`encrypt` / `compress` / `linearize` / `rotate`）
+就地覆寫並保留修改時間與權限；產生類（`merge` / `split`）輸出至指定路徑。
+
+```bash
+ocr_agent pdf decrypt -d ./statements -p <密碼> [-f "*_Estatement_*.pdf"] [--dry-run]
+ocr_agent pdf encrypt a.pdf -p <密碼> [--owner-password <管理密碼>] [--bits 256]
+ocr_agent pdf compress a.pdf b.pdf
+ocr_agent pdf linearize a.pdf
+ocr_agent pdf rotate a.pdf --spec +90                 # 例: +90, -90, 180:1-3
+ocr_agent pdf merge a.pdf b.pdf -o merged.pdf
+ocr_agent pdf split merged.pdf -o "part-%d.pdf" -n 1  # 每檔 1 頁
+ocr_agent pdf check a.pdf
+ocr_agent pdf info a.pdf [--json]
+```
+
+排程由 `~/projects/default/ecosystem.config.js` 的 `UnlockPDF Bank Statement - Daily` 任務執行（`ocr_agent pdf run`，`optional: true`）。
+
+## 9. 開發 (Development)
 
 ```bash
 npm run test     # go test ./...
 npm run lint     # gofmt + go vet
 npm run install  # go install . -> ocr_agent on PATH
+brew install qpdf # pdf 子命令與 svc/pdf 測試都需要
 ```
 
 技術結構見 [AGENTS.md](AGENTS.md)。

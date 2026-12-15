@@ -2,7 +2,7 @@
   "name": "ocr_agent",
   "version": "0.0.0",
   "private": true,
-  "description": "Vision-model OCR agent: classify document images and file them per configured task (classify, general, medical)",
+  "description": "Vision-model OCR agent: classify document images and file them per configured task (classify, general, medical), plus qpdf-backed PDF unlock (pdf run)",
   "scripts": {
     "dev": "go run .",
     "dev:ocr": "./pkg/scripts/serve-host.sh",

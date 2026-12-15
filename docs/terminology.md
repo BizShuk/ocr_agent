@@ -16,3 +16,5 @@
 | `ROC year` | 民國紀年；年份 ≤ 1911 時加 1911 換算為西元 |
 | `UEN` | 新加坡商家 / 診所登記號 |
 | `MCR` | 新加坡醫師執業登記號 (Medical Council Registration) |
+| `entity` | `pdf.entities[]` 的一個 object：一家機構的 PDF 解密規則 `name`、`root_dir`、`filename`、`password_env` |
+| `password_env` | entity 存放 PDF 開啟密碼的環境變數名稱（例如 `PDF_TW_ID`），值在 `.env` 或 OS env |

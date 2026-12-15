@@ -7,6 +7,7 @@ import (
 
 	gosdkcmd "github.com/bizshuk/gosdk/cmd"
 	cmdinternal "github.com/bizshuk/ocr_agent/cmd/internal"
+	"github.com/bizshuk/ocr_agent/cmd/pdf"
 	"github.com/spf13/cobra"
 )
 
@@ -22,8 +23,12 @@ and files them. Configuration is a tasks[] list: each task has a name, a
 description, a type (classify or date — one subcommand each), a provider and
 model, a timeout, a source folder, and the targets the model may choose from.
 
+The pdf subcommand group removes PDF open passwords in place per configured
+entity (pdf.entities) and wraps other qpdf operations.
+
 Configuration is read from ./settings.json, ./.env and ~/.config/ocr_agent/.
-Provider credentials such as MINIMAX_API_KEY come from .env or the environment.`,
+Provider credentials such as MINIMAX_API_KEY and PDF passwords such as
+PDF_TW_ID come from .env or the environment.`,
 	SilenceUsage:  true,
 	SilenceErrors: true,
 }
@@ -34,6 +39,7 @@ func init() {
 		ClassifyCmd,
 		DateCmd,
 		RunCmd,
+		pdf.PdfCmd,
 	)
 }
 

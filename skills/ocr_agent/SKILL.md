@@ -5,6 +5,7 @@ description: >
     pnpm, reading text from an image on port 8324, or running the ocr_agent
     filing CLI, including when inf-model points here to start it. Triggers on: "dev:ocr", "8324", "ppocr", "/v1/ocr",
     "ocr_agent run", "ocr_agent classify", "ocr_agent date", "start ocr".
+    PDF password removal and qpdf operations live in the ocr_agent-pdf skill.
 ---
 
 # ocr_agent
