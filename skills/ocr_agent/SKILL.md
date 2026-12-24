@@ -26,7 +26,7 @@ curl -fsS -m 3 http://127.0.0.1:8324/health
 
 server 行程上的 CLI 只有 `serve`, `pull`, `list`. `pnpm run dev:ocr` 與 `pnpm run run:download` 已經包住前兩個. 沒有「送一張圖去認」的子命令. health 過了之後, 認字的 `curl` 以 `inf-model` 的 `references/ocr.md` 為準.
 
-前景 Ctrl-C 停. `pnpm run destroy:host` 殺 host process, `pnpm run destroy:docker` 停容器.
+前景 Ctrl-C 停. `pnpm run stop:host` 殺 host process, `pnpm run stop:docker` 停容器.
 
 ## 歸檔 CLI
 
