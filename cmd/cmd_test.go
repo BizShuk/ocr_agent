@@ -11,7 +11,7 @@ import (
 
 	"github.com/bizshuk/agentsdk/core"
 	"github.com/bizshuk/agentsdk/provider"
-	gosdkcmd "github.com/bizshuk/gosdk/cmd"
+	gosdkcmd "github.com/bizshuk/gosdk/v2/cmd"
 	cmdinternal "github.com/bizshuk/ocr_agent/cmd/internal"
 	"github.com/bizshuk/ocr_agent/svc/task"
 	"github.com/spf13/cobra"

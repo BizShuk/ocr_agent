@@ -10,7 +10,7 @@ import (
 	"github.com/bizshuk/agentsdk/core"
 	"github.com/bizshuk/agentsdk/provider"
 	_ "github.com/bizshuk/agentsdk/provider/all" // link every adapter; selection is config, not code
-	"github.com/bizshuk/gosdk/config"
+	"github.com/bizshuk/gosdk/v2/config"
 	"github.com/bizshuk/ocr_agent/svc/filing"
 	"github.com/bizshuk/ocr_agent/svc/target"
 	"github.com/bizshuk/ocr_agent/svc/task"

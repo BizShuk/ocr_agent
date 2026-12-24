@@ -11,8 +11,8 @@ import (
 	"syscall"
 
 	"github.com/bizshuk/agentsdk/provider/usagemetric"
-	"github.com/bizshuk/gosdk/cmd/config"
-	gosdkconfig "github.com/bizshuk/gosdk/config"
+	"github.com/bizshuk/gosdk/v2/cmd/config"
+	gosdkconfig "github.com/bizshuk/gosdk/v2/config"
 	"github.com/bizshuk/ocr_agent/cmd"
 	"github.com/spf13/viper"
 )
