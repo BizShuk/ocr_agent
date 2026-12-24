@@ -9,7 +9,7 @@ import (
 
 	"github.com/bizshuk/agentsdk/core"
 	"github.com/bizshuk/agentsdk/tool"
-	"github.com/bizshuk/ocr_agent/svc/imagefile"
+	"github.com/bizshuk/ocr_agent/svc/reader"
 	"github.com/bizshuk/ocr_agent/svc/target"
 )
 
@@ -22,10 +22,11 @@ const MAX_TOKENS = 4096
 // upstream, not refused by the model — so the same image is asked again.
 const MAX_ATTEMPTS = 3
 
-// Pipeline processes images for one task. The prompt and the mv tool spec
-// are built once; each image is one model call.
+// Pipeline processes documents for one task. The prompt and the mv tool spec
+// are built once; each document is one read and one model call.
 type Pipeline struct {
 	provider core.Provider
+	reader   reader.Reader
 	contract Contract
 	targets  []target.Target
 	prompt   string
@@ -41,7 +42,7 @@ type Outcome struct {
 }
 
 // New builds a pipeline. targets must already be validated.
-func New(provider core.Provider, description string, c Contract, targets []target.Target) (Pipeline, error) {
+func New(provider core.Provider, r reader.Reader, description string, c Contract, targets []target.Target) (Pipeline, error) {
 	if provider == nil {
 		return Pipeline{}, errors.New("task has no provider")
 	}
@@ -51,6 +52,7 @@ func New(provider core.Provider, description string, c Contract, targets []targe
 	}
 	return Pipeline{
 		provider: provider,
+		reader:   r,
 		contract: c,
 		targets:  targets,
 		prompt:   Prompt(description, c, targets),
@@ -58,15 +60,15 @@ func New(provider core.Provider, description string, c Contract, targets []targe
 	}, nil
 }
 
-// Process sends source with the prompt and the mv tool, then dispatches the
+// Process reads source, sends the result with the prompt and the mv tool, then dispatches the
 // model's mv call through an agentSDK registry. A dry-run (apply=false)
 // still makes the call and resolves the destination; only the move is skipped.
 func (p Pipeline) Process(ctx context.Context, source string, apply bool) (Outcome, error) {
-	img, err := imagefile.Load(ctx, source)
+	document, err := p.reader.Read(ctx, source)
 	if err != nil {
 		return Outcome{}, err
 	}
-	reply, err := p.ask(ctx, img)
+	reply, err := p.ask(ctx, document)
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -102,13 +104,13 @@ func (p Pipeline) Process(ctx context.Context, source string, apply bool) (Outco
 	return out, nil
 }
 
-// ask sends the image to the model and returns its reply.
+// ask sends the document to the model and returns its reply.
 //
 // A reply that carries neither a tool call nor any text is not a decision by
 // the model — it is a body the provider dropped. The image is asked again
 // instead of being left in place with no reason, which would have it retried
 // every night and fail every night.
-func (p Pipeline) ask(ctx context.Context, img imagefile.Image) (core.ModelResult, error) {
+func (p Pipeline) ask(ctx context.Context, document core.Part) (core.ModelResult, error) {
 	var last core.ModelResult
 	for attempt := 1; attempt <= MAX_ATTEMPTS; attempt++ {
 		reply, err := p.provider.Generate(ctx, core.ModelRequest{
@@ -118,7 +120,7 @@ func (p Pipeline) ask(ctx context.Context, img imagefile.Image) (core.ModelResul
 				Role: core.ROLE_USER,
 				Parts: []core.Part{
 					{Kind: core.PART_KIND_PLAIN_TEXT, Text: p.prompt},
-					{Kind: core.PART_KIND_IMAGE, Image: img.Data, ImageMIME: img.MIME},
+					document,
 				},
 			}},
 		})

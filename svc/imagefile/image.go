@@ -1,5 +1,5 @@
-// Package imagefile loads image files into the form a vision model accepts
-// and finds them on disk. It knows nothing about receipts or models.
+// Package imagefile loads image files into the form a vision model accepts.
+// It knows nothing about receipts or models.
 package imagefile
 
 import (
@@ -34,13 +34,6 @@ var mimeTypes = map[string]string{
 type Image struct {
 	Data []byte
 	MIME string
-}
-
-// IsSupported reports whether path carries a readable extension. Matching
-// is case-insensitive: the phone writes IMG_1234.HEIC, the scanner scan.jpg.
-func IsSupported(path string) bool {
-	_, ok := mimeTypes[strings.ToLower(filepath.Ext(path))]
-	return ok
 }
 
 // SupportedExtensions lists the readable extensions, sorted, for help text

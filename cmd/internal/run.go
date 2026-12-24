@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/bizshuk/ocr_agent/svc/reader"
 	"github.com/bizshuk/ocr_agent/svc/task"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -14,13 +16,15 @@ import (
 
 // RunOptions are the per-run flags.
 type RunOptions struct {
-	Apply bool   // move files; false is a dry-run that still calls the model
-	File  string // process this one image instead of the task source
+	Apply  bool   // move files; false is a dry-run that still calls the model
+	File   string // process this one file instead of the task source
+	Reader string // use this reader instead of the task's own
 }
 
-// BindApply adds --apply.
-func BindApply(f *pflag.FlagSet, o *RunOptions) {
+// BindRun adds the flags every run command shares: --apply and --reader.
+func BindRun(f *pflag.FlagSet, o *RunOptions) {
 	f.BoolVar(&o.Apply, "apply", false, "actually move files (default is a dry-run)")
+	f.StringVar(&o.Reader, "reader", "", "how documents are read: "+strings.Join(reader.Names(), ", ")+" (default is the task's own reader)")
 }
 
 // RunEach runs every task in order. A failed task does not stop the
@@ -35,12 +39,19 @@ func RunEach(c *cobra.Command, tasks []Task, o RunOptions) error {
 	return errors.Join(failures...)
 }
 
-// RunTask is one task end to end: list its images, build its provider and
-// pipeline once, then process each image. Progress goes to stdout, per-image
+// RunTask is one task end to end: list its files, build its provider and
+// pipeline once, then process each file. Progress goes to stdout, per-file
 // failures to stderr.
 func RunTask(c *cobra.Command, t Task, o RunOptions) error {
 	out, errOut := c.OutOrStdout(), c.ErrOrStderr()
-	files, err := CollectFiles(t.Source, o.File, t.Contract.Recursive)
+	if o.Reader != "" {
+		t.Reader = o.Reader
+	}
+	documentReader, err := reader.Lookup(t.Reader)
+	if err != nil {
+		return err
+	}
+	files, err := CollectFiles(documentReader, t.Source, o.File, t.Contract.Recursive)
 	if err != nil {
 		return err
 	}
@@ -48,11 +59,11 @@ func RunTask(c *cobra.Command, t Task, o RunOptions) error {
 	if err != nil {
 		return err
 	}
-	pipeline, err := task.New(model, t.Description, t.Contract, t.Targets)
+	pipeline, err := task.New(model, documentReader, t.Description, t.Contract, t.Targets)
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "=== %s | %d image(s) | %s -> %d target(s)\n", t, len(files), t.Source, len(t.Targets))
+	fmt.Fprintf(out, "=== %s | %d file(s) | %s -> %d target(s)\n", t, len(files), t.Source, len(t.Targets))
 
 	var filed, skipped, failed int
 	for _, file := range files {
@@ -87,5 +98,5 @@ func ErrFailed(n int) error {
 	if n == 0 {
 		return nil
 	}
-	return fmt.Errorf("%d image(s) failed", n)
+	return fmt.Errorf("%d file(s) failed", n)
 }

@@ -9,22 +9,6 @@ import (
 	"github.com/bizshuk/ocr_agent/svc/imagefile"
 )
 
-// The phone writes .HEIC, the scanner writes .jpg — extension matching
-// must be case-insensitive or half the inbox is silently skipped.
-func TestIsSupported(t *testing.T) {
-	supported := []string{"a.jpg", "a.JPG", "a.jpeg", "a.png", "a.PNG", "a.heic", "a.HEIC", "a.webp"}
-	for _, name := range supported {
-		if !imagefile.IsSupported(name) {
-			t.Fatalf("%q should be supported", name)
-		}
-	}
-	for _, name := range []string{"a.txt", "a.json", "a.pdf", "a", "a.heic.bak"} {
-		if imagefile.IsSupported(name) {
-			t.Fatalf("%q should not be supported", name)
-		}
-	}
-}
-
 func TestLoadImageReadsJPEG(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "a.jpg")

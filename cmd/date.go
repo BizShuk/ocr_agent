@@ -18,4 +18,5 @@ The default is a dry-run that calls the model but moves nothing.
 Examples:
 
   ocr_agent date --source ~/projects/default/pkg/receipts/medical/tmp --apply
-  ocr_agent date --source ~/projects/default/pkg/receipts/general/tmp --file ~/Downloads/IMG_1260.JPG`)
+  ocr_agent date --source ~/projects/default/pkg/receipts/general/tmp --file ~/Downloads/IMG_1260.JPG
+  ocr_agent date --source ~/projects/default/pkg/receipts/special/tmp --reader pp-structurev3`)

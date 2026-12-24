@@ -4,13 +4,14 @@ description: >
     Use when starting the OCR HTTP server in ~/projects/tools/ocr_agent with
     pnpm, reading text from an image on port 8324, or running the ocr_agent
     filing CLI, including when inf-model points here to start it. Triggers on: "dev:ocr", "8324", "ppocr", "/v1/ocr",
-    "ocr_agent run", "ocr_agent classify", "ocr_agent date", "start ocr".
+    "ocr_agent run", "ocr_agent classify", "ocr_agent date", "start ocr",
+    "pdftotext", "PP-StructureV3".
     PDF password removal and qpdf operations live in the ocr_agent-pdf skill.
 ---
 
 # ocr_agent
 
-這個 repo 有兩條互不呼叫的路徑. 從圖片讀出文字走 HTTP server `:8324`. 依 task 把影像歸檔走 Go CLI `ocr_agent`. CLI 問的是 vision provider, 不打 `:8324`.
+這個 repo 有兩條互不呼叫的路徑. 從圖片讀出文字走 HTTP server `:8324`. 依 task 把影像歸檔走 Go CLI `ocr_agent`. CLI 問的是 task 設定的 provider, 不打 `:8324`.
 認字的請求形狀, model 與怎麼讀回應由 **REQUIRED SUB-SKILL:** `inf-model` 擁有 (`references/ocr.md`). 本技能不複述.
 
 ## 認字
@@ -38,6 +39,8 @@ pnpm run dev -- run
 pnpm run dev -- classify --apply
 pnpm run dev -- date --source ~/projects/default/pkg/receipts/medical/tmp
 ```
+
+`--reader pdftotext` 讀有文字層的 PDF, `--reader pp-structurev3` 在本機 OCR 影像與掃描 PDF; 省略時用 task 的 `reader`, 預設 `vision`. 兩者都只換讀法, 抽出的文字仍送到 task 的 provider.
 
 設定在 `~/.config/ocr_agent/settings.json`. provider 的 key 在環境變數或 `~/.config/ocr_agent/.env`. task 形狀, `--source` 與 `--file` 以 repo 根的 `README.md` 為準.
 

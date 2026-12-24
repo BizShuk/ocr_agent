@@ -17,4 +17,5 @@ Examples:
 
   ocr_agent classify
   ocr_agent classify --source ~/projects/default/pkg/receipts/tmp --apply
-  ocr_agent classify --file ~/Downloads/IMG_1260.HEIC`)
+  ocr_agent classify --file ~/Downloads/IMG_1260.HEIC
+  ocr_agent classify --reader pdftotext --file ~/Downloads/statement.pdf`)

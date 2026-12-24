@@ -28,7 +28,7 @@ func newTypeCmd(typ, short, long string) *cobra.Command {
 	}
 	f := c.Flags()
 	f.StringVar(&source, "source", "", "source folder of the "+typ+" task to run (optional when only one "+typ+" task is configured)")
-	f.StringVar(&o.File, "file", "", "process a single image instead of the task source")
-	cmdinternal.BindApply(f, &o)
+	f.StringVar(&o.File, "file", "", "process a single file instead of the task source")
+	cmdinternal.BindRun(f, &o)
 	return c
 }

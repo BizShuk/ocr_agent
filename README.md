@@ -10,7 +10,7 @@
 `~/projects/default/pkg/receipts/`，工具本身不再與 archive repo 綁在一起。
 
 設定是一份 `tasks` 清單，每個 object 是一個完整的 task：`name`、`description`（要模型做什麼）、
-`type`（搬什麼）、`provider` / `model` / `timeout`（問誰）、`source`（讀哪裡）、`targets`（可以搬去哪裡）。
+`type`（搬什麼）、`reader`（怎麼讀文件）、`provider` / `model` / `timeout`（問誰）、`source`（讀哪裡）、`targets`（可以搬去哪裡）。
 
 ## 2. Task 類型 (Task Types)
 
@@ -30,6 +30,23 @@ prompt 由 task `description` + target 清單 + 該 type 的結果格式組成�
 文件上完全沒有日期時（例如只顯示金額的轉帳截圖），模型填 `"N/A"`；程式改用**照片本身的時間戳**
 歸檔，並在 sidecar 的 `date_source` 記錄 `"file_mtime"`（文件上有日期時記 `"document"`），
 讓日後讀 sidecar 的人分得清日期的來源。
+
+### 讀取方式 (Readers)
+
+`reader` 決定模型收到的是影像還是在本機抽好的文字；分類與 metadata 一律由 task 的 model 完成。
+
+| `reader` | 讀的檔案 | 模型收到 | 需要 |
+| --- | --- | --- | --- |
+| `vision`（預設） | jpg、png、webp、heic | 影像 | vision model |
+| `pdftotext` | pdf（有文字層） | 保留版面的文字 | `brew install poppler` |
+| `pp-structurev3` | 上述影像與 pdf（含掃描檔） | Markdown 與表格 | `uv tool install --python 3.11 --with paddlepaddle 'paddleocr[doc-parser]'` |
+
+- task 只處理它的 reader 讀得了的檔案，同資料夾的其他檔案不動。
+- `pdftotext` 不做 OCR：沒有文字層的掃描 PDF 該檔失敗，改用 `pp-structurev3`。加密 PDF 先以 `ocr_agent pdf run` 解密。
+- `pp-structurev3` 以 CPU 執行，合成單頁樣本約 10 秒、記憶體約 2.5 GB；首次執行會下載模型權重到 `~/.paddlex`。
+- 後兩者只送文字，model 不需要支援影像。
+
+預設 seed 的每個 task 都用 `pp-structurev3`；設定檔省略 `reader` 時為 `vision`。
 
 同一 type 可以有多個 task。預設 seed 有一個 classify 與三個 date task：
 
@@ -51,10 +68,14 @@ ocr_agent run --apply                     # 遍歷 tasks[], 依設定順序跑�
 ocr_agent classify --apply                # 只有一個 classify task 時可省略 --source
 ocr_agent date --source ~/projects/default/pkg/receipts/medical/tmp --apply
 ocr_agent date --source ~/projects/default/pkg/receipts/general/tmp --file ~/Downloads/IMG_1260.JPG   # dry-run 單張
+
+ocr_agent run --reader pdftotext          # 這次執行改用 pdftotext 讀每個 task 的 PDF
+ocr_agent classify --reader pp-structurev3 --file ~/Downloads/scan.pdf
 ```
 
 type subcommand 不遍歷 tasks[]：它以 `--source` 找出該 type 中 `source` 相符的那一個 task，直接用它的設定處理。
-該 type 只有一個 task 時可省略 `--source`。`--file` 改處理單張影像（仍用該 task 的設定）。model 與 provider 只在設定檔修改。
+該 type 只有一個 task 時可省略 `--source`。`--file` 改處理單一檔案（仍用該 task 的設定）。`--reader` 只在這次執行取代 task 的 `reader`。
+model 與 provider 只在設定檔修改。
 credential 只從環境變數或 `~/.config/ocr_agent/.env` 取得。
 
 ## 4. 設定 (Configuration)
@@ -68,6 +89,7 @@ credential 只從環境變數或 `~/.config/ocr_agent/.env` 取得。
   "tasks": [
     { "name": "general", "type": "date",
       "description": "Analyze this general receipt image. ... Put these fields in metadata: {\"date\": \"YYYY-MM-DD\", \"merchant\": ...}",
+      "reader": "pp-structurev3",
       "provider": "minimax", "model": "MiniMax-M3", "timeout": "10m",
       "source": "~/projects/default/pkg/receipts/general/tmp",
       "targets": [ { "name": "general_archive", "description": "Extracted ordinary receipts ...", "path": "~/projects/default/pkg/receipts/general/{yyyy}/{mm}" } ] }
@@ -80,8 +102,9 @@ credential 只從環境變數或 `~/.config/ocr_agent/.env` 取得。
 | `name` | 是 | task 名稱，清單內唯一；用於 log |
 | `description` | 是 | 要模型判讀或擷取什麼（欄位、規則）；程式會再附上 target 清單與回答格式 |
 | `type` | 是 | `classify` 或 `date`；決定 subcommand、掃描方式與搬什麼 |
+| `reader` | 否 | `vision`（預設）、`pdftotext` 或 `pp-structurev3`，見 [讀取方式](#讀取方式-readers) |
 | `provider` | 是 | agentsdk registry 的 provider 名稱：`ollama`、`minimax`、`anthropic` … |
-| `model` | 是 | 該 provider 的 vision model，必須支援 tool call |
+| `model` | 是 | 該 provider 的 model，必須支援 tool call；`reader` 為 `vision` 時還須是 vision model |
 | `timeout` | 否 | 單次 HTTP timeout，預設 `10m` |
 | `source` | 是 | 讀取影像的 folder；`~` 會展開；同 type 內唯一，subcommand 的 `--source` 以它選 task |
 | `targets` | 是 | 至少一個；見下表 |
@@ -114,7 +137,7 @@ pm2 排程由資料 repo `~/projects/default/ecosystem.config.js` 擁有，每�
 ## 7. 隱私與安全 (Privacy & Safety)
 
 - Provider 是每個 task 的隱私分界：`ollama` 走本機 `localhost:11434`，影像不出本機；
-  `minimax` 等遠端 provider `每張影像都會上傳`。選用遠端 provider 是使用者的明確決定，不由工具或 agent 代選。
+  `minimax` 等遠端 provider `每張影像都會上傳`；用 `pdftotext` / `pp-structurev3` 時影像留在本機，但抽出的`全文仍會上傳`。選用遠端 provider 是使用者的明確決定，不由工具或 agent 代選。
 - `source` 與 target `path` 內是不可任意刪除的真實紀錄；未經明確要求不執行 `--apply`。
 - 不把 NRIC、完整卡號等敏感資訊放進檔名。
 
@@ -175,7 +198,7 @@ ocr_agent pdf info a.pdf [--json]
 npm run test     # go test ./...
 npm run lint     # gofmt + go vet
 npm run install  # go install . -> ocr_agent on PATH
-brew install qpdf # pdf 子命令與 svc/pdf 測試都需要
+brew install qpdf poppler # pdf 子命令, pdftotext reader 與測試都需要
 ```
 
 技術結構見 [AGENTS.md](AGENTS.md)。

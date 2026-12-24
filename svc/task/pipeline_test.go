@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bizshuk/agentsdk/core"
+	"github.com/bizshuk/ocr_agent/svc/reader"
 	"github.com/bizshuk/ocr_agent/svc/target"
 )
 
@@ -61,7 +62,8 @@ func targets(root string) []target.Target {
 func pipeline(t *testing.T, model core.Provider, typ, root string) Pipeline {
 	t.Helper()
 	c, _ := Lookup(typ)
-	p, err := New(model, "DESCRIPTION-X", c, targets(root))
+	r, _ := reader.Lookup(reader.VISION)
+	p, err := New(model, r, "DESCRIPTION-X", c, targets(root))
 	if err != nil {
 		t.Fatal(err)
 	}

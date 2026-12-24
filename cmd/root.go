@@ -20,8 +20,8 @@ var RootCmd = &cobra.Command{
 	Short: "Vision-model OCR agent that classifies and archives document images",
 	Long: `ocr_agent reads document images, asks a vision model what they are,
 and files them. Configuration is a tasks[] list: each task has a name, a
-description, a type (classify or date — one subcommand each), a provider and
-model, a timeout, a source folder, and the targets the model may choose from.
+description, a type (classify or date — one subcommand each), a reader (vision,
+pdftotext or pp-structurev3), a provider and model, a timeout, a source folder, and the targets the model may choose from.
 
 The pdf subcommand group removes PDF open passwords in place per configured
 entity (pdf.entities) and wraps other qpdf operations.

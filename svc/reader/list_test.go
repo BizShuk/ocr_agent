@@ -1,11 +1,9 @@
-package imagefile_test
+package reader
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/bizshuk/ocr_agent/svc/imagefile"
 )
 
 func touch(t *testing.T, path string) {
@@ -27,7 +25,7 @@ func TestListImagesFiltersAndSorts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := imagefile.List(dir)
+	got, err := List(vision{}, dir)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -52,7 +50,7 @@ func TestListImagesRecursiveFiltersAndSortsNestedFiles(t *testing.T) {
 	touch(t, filepath.Join(nested, "b.JPG"))
 	touch(t, filepath.Join(nested, "notes.txt"))
 
-	got, err := imagefile.ListRecursive(dir)
+	got, err := ListRecursive(vision{}, dir)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

@@ -12,6 +12,7 @@ import (
 	_ "github.com/bizshuk/agentsdk/provider/all" // link every adapter; selection is config, not code
 	"github.com/bizshuk/gosdk/v2/config"
 	"github.com/bizshuk/ocr_agent/svc/filing"
+	"github.com/bizshuk/ocr_agent/svc/reader"
 	"github.com/bizshuk/ocr_agent/svc/target"
 	"github.com/bizshuk/ocr_agent/svc/task"
 	"github.com/spf13/viper"
@@ -33,6 +34,7 @@ type Task struct {
 	Name        string          `mapstructure:"name"`
 	Description string          `mapstructure:"description"`
 	Type        string          `mapstructure:"type"`
+	Reader      string          `mapstructure:"reader"`
 	Provider    string          `mapstructure:"provider"`
 	Model       string          `mapstructure:"model"`
 	BaseURL     string          `mapstructure:"base_url"`
@@ -129,6 +131,12 @@ func (t *Task) resolve() error {
 		return fmt.Errorf("type must be one of %v, got %q", task.Types(), t.Type)
 	}
 	t.Contract = contract
+	if t.Reader == "" {
+		t.Reader = reader.VISION
+	}
+	if _, err := reader.Lookup(t.Reader); err != nil {
+		return err
+	}
 	if t.Timeout <= 0 {
 		t.Timeout = DEFAULT_TIMEOUT
 	}
@@ -182,9 +190,10 @@ func (t Task) NewProvider() (core.Provider, error) {
 	return adapter, nil
 }
 
-// String renders the task for headers: "medical (date) minimax:MiniMax-M3".
+// String renders the task for headers:
+// "medical (date) vision -> minimax:MiniMax-M3".
 func (t Task) String() string {
-	return t.Name + " (" + t.Type + ") " + t.Provider + ":" + t.Model
+	return t.Name + " (" + t.Type + ") " + t.Reader + " -> " + t.Provider + ":" + t.Model
 }
 
 // absPath expands ~ and makes raw absolute; empty stays empty.

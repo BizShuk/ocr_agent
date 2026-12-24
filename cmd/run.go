@@ -14,7 +14,7 @@ var RunCmd = &cobra.Command{
 	Long: `run executes every tasks[] entry in config order, each with its own
 provider, model, source and targets. A failed task does not stop the remaining
 ones; the command exits non-zero when any task fails and stays a dry-run unless
---apply is provided.`,
+--apply is provided. --reader replaces the reader of every task for this run.`,
 	RunE: func(c *cobra.Command, _ []string) error {
 		tasks, err := cmdinternal.LoadTasks()
 		if err != nil {
@@ -25,5 +25,5 @@ ones; the command exits non-zero when any task fails and stays a dry-run unless
 }
 
 func init() {
-	cmdinternal.BindApply(RunCmd.Flags(), &runFlags)
+	cmdinternal.BindRun(RunCmd.Flags(), &runFlags)
 }

@@ -13,6 +13,8 @@ import (
 	"github.com/bizshuk/agentsdk/provider"
 	gosdkcmd "github.com/bizshuk/gosdk/v2/cmd"
 	cmdinternal "github.com/bizshuk/ocr_agent/cmd/internal"
+	"github.com/bizshuk/ocr_agent/svc/pdf/pdftest"
+	"github.com/bizshuk/ocr_agent/svc/reader"
 	"github.com/bizshuk/ocr_agent/svc/task"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -249,12 +251,15 @@ func TestInvalidTasksNameTheProblem(t *testing.T) {
 	noDescription["description"] = " "
 	badType := valid()
 	badType["type"] = "general"
+	badReader := valid()
+	badReader["reader"] = "tesseract"
 	noTargets := valid()
 	delete(noTargets, "targets")
 	cases := map[string][]map[string]any{
 		"description is not set": {noDescription},
 		"type must be one of":    {badType},
 		"no targets":             {noTargets},
+		"reader must be one of":  {badReader},
 		"duplicate name":         {valid(), valid()},
 		"already reads":          {valid(), renamed(valid(), "y")},
 	}
@@ -267,5 +272,27 @@ func TestInvalidTasksNameTheProblem(t *testing.T) {
 	viper.Reset()
 	if _, err := cmdinternal.LoadTasks(); err == nil || !strings.Contains(err.Error(), "tasks is not set") {
 		t.Fatalf("got %v, want tasks is not set", err)
+	}
+}
+
+// The reader decides which files a task picks up: its own by default, the
+// one --reader names for a single run.
+func TestReaderSelectsFiles(t *testing.T) {
+	root := layout(t)
+	source := filepath.Join(root, "general", "tmp")
+	writeImage(t, filepath.Join(source, "photo.jpg"))
+	pdftest.WriteTextPDF(t, source, "statement.pdf", "Date 04/08/2026")
+
+	for name, want := range map[string]string{"": "photo.jpg", reader.PDFTOTEXT: "statement.pdf"} {
+		out, errOut, err := execute(t, task.TYPE_DATE, source, cmdinternal.RunOptions{Reader: name})
+		if err != nil {
+			t.Fatalf("reader %q: %v\n%s", name, err, errOut)
+		}
+		if !strings.Contains(out, "1 file(s)") || !strings.Contains(out, want) {
+			t.Errorf("reader %q must process only %s:\n%s", name, want, out)
+		}
+	}
+	if _, _, err := execute(t, task.TYPE_DATE, source, cmdinternal.RunOptions{Reader: "tesseract"}); err == nil {
+		t.Error("an unknown --reader must fail")
 	}
 }

@@ -21,7 +21,8 @@ ocr_agent/
 │       ├── run.go          # RunTask: 一個 task 逐圖執行 (進度 stdout, 失敗 stderr); RunEach: run 用的遍歷
 │       └── files.go        # source 掃描與 --file 驗證
 ├── svc/                    # 領域邏輯, 不 import cobra / viper
-│   ├── imagefile/          # 影像載入 (HEIC -> JPEG via sips) 與列舉
+│   ├── imagefile/          # 影像載入 (HEIC -> JPEG via sips)
+│   ├── reader/             # 文件 -> 給模型的 Part: vision、pdftotext、pp-structurev3; 依 reader 副檔名列舉檔案
 │   ├── task/               # Contract (type 規則)、Prompt 組成、mv agentSDK tool、Pipeline (每圖一次 model call)
 │   ├── date/               # date 欄位驗證 (含民國年)
 │   ├── target/             # targets 清單驗證、{yyyy}/{mm} 解析、Root
@@ -36,7 +37,7 @@ ocr_agent/
 └── docs/                   # terminology、memory、specs
 ```
 
-相依方向：`cmd -> svc/task -> svc/{target,date,filing,imagefile}`，`svc/target -> svc/filing`；
+相依方向：`cmd -> svc/task -> svc/{target,date,filing,reader,imagefile}`、`svc/reader -> svc/imagefile`，`svc/target -> svc/filing`；
 `cmd/pdf -> svc/pdf/batch -> svc/pdf`，與影像歸檔路徑互不 import。
 `svc/` 只拿到已解析好的值 (provider、路徑)，對 viper 一無所知。
 
@@ -44,7 +45,7 @@ ocr_agent/
 
 ### 設定是 tasks 清單
 
-`tasks[]` 每個 object 是一個完整 task：`name`、`description`、`type`、`provider`、`model`、`timeout`、`source`、`targets`（另有選填 `base_url`）。
+`tasks[]` 每個 object 是一個完整 task：`name`、`description`、`type`、`provider`、`model`、`timeout`、`source`、`targets`（另有選填 `base_url`、`reader`）。
 `viper.UnmarshalKey` 直接 decode 進 `cmd/internal.Task` 與 `target.Target`（mapstructure tag），`resolve` 就地驗證並展開路徑；沒有平行的 entry struct。
 這取代了舊版的 `domain.<name>` map、寫死在 code 的 prompt 與 `domain.<name>.target`。
 
@@ -67,6 +68,15 @@ model / provider 沒有 CLI 覆寫：task 設定是唯一來源。
 - `MvArgs` 只有 `target` 與 `metadata`；要搬的檔永遠是當下這張影像，模型無法指定 source 或路徑。
 - 沒有 `mv` 呼叫 = 留在原處；未知 target、缺 date、多次呼叫 = 該檔失敗。dry-run 照常呼叫模型並解析目的地，只略過搬移。
 - agentSDK 的 builtin `mv`（任意路徑）不用：它不處理 `_2` 同名後綴與 sidecar 的原子提交；名稱同為 `mv` 但不會進同一個 registry。
+
+### Reader 是文件到模型的唯一入口
+
+`svc/reader.Reader` 把一個檔案變成一個 `core.Part`（影像或文字），`Pipeline` 不分辨是哪一種；新增讀法只加一個 reader。
+
+- 設定 `tasks[].reader`，預設 `vision`；`--reader` 單次覆寫，因為同一個 source 會混放照片與 PDF，而同 type 的 `source` 必須唯一。
+- `pdftotext` 與 `paddleocr` 都是外部 process，與 `qpdf`、`sips` 同一做法。PP-StructureV3 不放進 `:8324` server：預設模型峰值超過 11 GB，逐檔執行結束即釋放。
+- 固定用 `PP-OCRv5_mobile_det`：合成收據樣本的輸出與 server 版相同，記憶體降到約 2.5 GB。
+- 抽不到文字一律是該檔失敗，不把空文件送給模型。
 
 ### 空回應是重試，不是 skip
 
@@ -99,7 +109,7 @@ prompt 與 validator 的允許值集合必須逐欄對齊，否則某個 item �
 ### 沒有 code 內建預設值
 
 provider / model / 路徑 / description 只來自設定 (seed 由 `config default` 寫入)，缺值時錯誤訊息指出 `tasks[i] "name"` 與欄位。
-唯一的 code 預設是 `timeout` 的 `10m`。
+code 預設只有 `timeout` 的 `10m` 與 `reader` 的 `vision`。
 
 ### PDF 解密只走 qpdf
 
@@ -116,6 +126,7 @@ provider / model / 路徑 / description 只來自設定 (seed 由 `config defaul
 - `cmd/cmd_test.go` 在 agentsdk registry 註冊一個 `stub` provider（依 model 回固定的 `mv` 參數），以 `viper.Set` 建 temp 目錄的一個 classify 與兩個 date task；
   驗證 classify / date 搬到所選 target、失敗只寫 stderr、`--source` 只跑一個 task（唯一 task 可省略、多個時必填、不符時報錯）、`run` 依設定順序、target 位於遞迴 source 內被拒、與無效 task（含同 type 重複 source）錯誤。
 - `svc/task` 以 stub model 驗證一次 request 帶 prompt（含 description、target 清單、格式）+ 影像 + enum 化的 `mv`、sidecar 內容、classify 不寫 sidecar、各種不搬移的情況。
+- `svc/reader` 以假的 `paddleocr` script 測 PP-StructureV3，以真的 `pdftotext`（poppler）讀產生的 PDF。
 - `svc/*` 測試不需要模型或真實影像；HEIC 測試會呼叫 macOS `sips`。
 - `svc/pdf` 與 `svc/pdf/batch` 的加密 PDF 由 `qpdf --encrypt` 產生，因此跑測試也需要 qpdf。
 - Verification 不得讀取、辨識或搬移真實收據。

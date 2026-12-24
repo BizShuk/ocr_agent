@@ -6,6 +6,7 @@
 | `task type` | `classify`（遞迴掃描、搬原檔）或 `date`（flat 掃描、需 `date`、搬原檔 + sidecar 到日期資料夾）；一個 type 一個 subcommand |
 | `mv` | 每圖一次 model call 時附上的 agentSDK tool；參數 `target`（enum）與 `metadata` |
 | `metadata` | `mv` 的 JSON 參數；date task 寫成 sidecar |
+| `reader` | task 讀取文件的方式：`vision`（送影像）、`pdftotext`（PDF 文字層）、`pp-structurev3`（本機 OCR 轉 Markdown） |
 | `provider` | agentsdk registry 中的模型供應商名稱，例如 `ollama`（本機）、`minimax`（遠端） |
 | `source` | task 讀取影像的 folder |
 | `target` | task 提供給模型挑選的目的地：`name`、`description`、`path`；以 `mv` 的 `target` enum 呈現 |

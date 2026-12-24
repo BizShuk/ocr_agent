@@ -12,13 +12,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// minimalPDF 產生一頁空白 PDF, xref offset 依實際位元組計算.
+// minimalPDF 產生一頁空白 PDF.
 func minimalPDF() []byte {
-	objs := []string{
+	return buildPDF([]string{
 		"<< /Type /Catalog /Pages 2 0 R >>",
 		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
 		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
-	}
+	})
+}
+
+// buildPDF 組出 PDF, xref offset 依實際位元組計算.
+func buildPDF(objs []string) []byte {
 	var b bytes.Buffer
 	b.WriteString("%PDF-1.7\n")
 	offsets := make([]int, len(objs))
@@ -41,6 +45,23 @@ func WritePlainPDF(t testing.TB, dir, name string) string {
 	require.NoError(t, os.MkdirAll(dir, 0o755))
 	path := filepath.Join(dir, name)
 	require.NoError(t, os.WriteFile(path, minimalPDF(), 0o644))
+	return path
+}
+
+// WriteTextPDF 寫出一頁含文字層的 PDF; text 限 ASCII 且不含括號.
+func WriteTextPDF(t testing.TB, dir, name, text string) string {
+	t.Helper()
+	stream := "BT /F1 12 Tf 10 100 Td (" + text + ") Tj ET"
+	data := buildPDF([]string{
+		"<< /Type /Catalog /Pages 2 0 R >>",
+		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+		fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(stream), stream),
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+	})
+	require.NoError(t, os.MkdirAll(dir, 0o755))
+	path := filepath.Join(dir, name)
+	require.NoError(t, os.WriteFile(path, data, 0o644))
 	return path
 }
 
